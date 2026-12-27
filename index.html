@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#14532d">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>My Savings 2027</title>
+<style>
+:root{--green:#166534;--light:#dcfce7;--bg:#f4f7f4;--ink:#17231a;--muted:#647067}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:linear-gradient(135deg,#14532d,#15803d);color:white;padding:28px 18px 24px;border-radius:0 0 24px 24px}
+h1{font-size:25px;margin:0 0 5px}.sub{opacity:.85;font-size:13px}
+.wrap{max-width:760px;margin:auto;padding:16px}
+.summary{background:white;border-radius:18px;padding:17px;margin-top:-2px;box-shadow:0 5px 20px #1020100d}
+.target{font-size:13px;color:var(--muted)}.amount{font-size:34px;font-weight:800;color:var(--green);margin:3px 0}
+.progress{height:10px;background:#e5eae5;border-radius:20px;overflow:hidden;margin:12px 0 8px}.bar{height:100%;width:0;background:#16a34a;transition:width .2s}
+.stats{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:var(--muted)}
+.month{background:white;border-radius:16px;margin:14px 0;padding:15px;box-shadow:0 3px 14px #10201008}
+.monthhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-weight:750}
+.monthhead small{font-weight:500;color:var(--muted)}
+.days{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.day{display:flex;align-items:center;gap:9px;border:1px solid #e5eae5;border-radius:10px;padding:9px;font-size:13px}
+.day input{width:19px;height:19px;accent-color:#15803d;flex-shrink:0}
+.day.done{background:#f0fdf4;border-color:#bbf7d0}
+.day.done span{color:#166534;text-decoration:line-through}
+.actions{display:flex;gap:10px;margin:16px 0 24px}
+button{border:0;border-radius:12px;padding:12px 14px;font-weight:650;font-size:14px}
+#export{background:#166534;color:white;flex:1}#reset{background:#e5eae5;color:#27332a}
+.note{font-size:12px;color:var(--muted);line-height:1.5;margin:0 2px 20px}
+@media(min-width:560px){.days{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header><div class="wrap" style="padding:0 2px"><h1>💰 My Savings 2027</h1><div class="sub">365-Day Daily Savings Challenge</div></div></header>
+<main class="wrap">
+<section class="summary">
+ <div class="target">YOUR SAVINGS</div>
+ <div class="amount" id="total">₹0</div>
+ <div class="progress"><div class="bar" id="bar"></div></div>
+ <div class="stats"><span id="days">0 / 365 days completed</span><strong id="percent">0%</strong></div>
+ <div class="stats" style="margin-top:10px"><span>Target: ₹66,795</span><strong id="left">₹66,795 left</strong></div>
+</section>
+<div id="months"></div>
+<div class="actions"><button id="export">Download my progress backup</button><button id="reset">Reset</button></div>
+<p class="note">Tick a day after you actually save that amount. Your progress is saved automatically on this device/browser. Download a backup occasionally so you can restore it if you change phones or clear browser data.</p>
+</main>
+<script>
+const monthNames=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const counts=[31,28,31,30,31,30,31,31,30,31,30,31];
+const KEY="mySavings2027CheckedDays";
+let checked=new Set();
+try{checked=new Set(JSON.parse(localStorage.getItem(KEY)||"[]"));}catch(e){}
+const host=document.getElementById("months");let dayNo=1;
+counts.forEach((count,mi)=>{
+ const section=document.createElement("section");section.className="month";
+ const head=document.createElement("div");head.className="monthhead";
+ const name=document.createElement("span");name.textContent=monthNames[mi];
+ const stat=document.createElement("small");stat.id="month-"+mi;
+ head.append(name,stat);
+ const grid=document.createElement("div");grid.className="days";
+ for(let j=0;j<count;j++,dayNo++){
+  const d=dayNo, label=document.createElement("label");label.className="day";
+  const cb=document.createElement("input");cb.type="checkbox";cb.checked=checked.has(d);cb.setAttribute("aria-label","Day "+d+" save "+d+" rupees");
+  const txt=document.createElement("span");txt.textContent=`Day ${d} — ₹${d}`;
+  if(cb.checked)label.classList.add("done");
+  cb.addEventListener("change",()=>{if(cb.checked){checked.add(d);label.classList.add("done")}else{checked.delete(d);label.classList.remove("done")}save();});
+  label.append(cb,txt);grid.append(label);
+ }
+ section.append(head,grid);host.append(section);
+});
+function save(){localStorage.setItem(KEY,JSON.stringify([...checked]));update();}
+function update(){
+ let total=0;checked.forEach(d=>total+=Number(d));
+ const n=checked.size,p=Math.round(n/365*100);
+ document.getElementById("total").textContent="₹"+total.toLocaleString("en-IN");
+ document.getElementById("days").textContent=`${n} / 365 days completed`;
+ document.getElementById("percent").textContent=p+"%";
+ document.getElementById("left").textContent="₹"+(66795-total).toLocaleString("en-IN")+" left";
+ document.getElementById("bar").style.width=p+"%";
+ let start=1;
+ counts.forEach((c,i)=>{let done=0;for(let d=start;d<start+c;d++)if(checked.has(d))done++;document.getElementById("month-"+i).textContent=`${done}/${c} saved`;start+=c;});
+}
+document.getElementById("reset").addEventListener("click",()=>{if(confirm("Reset all saved checkmarks? This cannot be undone unless you have a backup.")){checked.clear();save();document.querySelectorAll(".day input").forEach(x=>x.checked=false);document.querySelectorAll(".day").forEach(x=>x.classList.remove("done"));}});
+document.getElementById("export").addEventListener("click",()=>{const blob=new Blob([JSON.stringify({app:"My Savings 2027",checkedDays:[...checked]},null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="my-savings-2027-backup.json";a.click();URL.revokeObjectURL(a.href);});
+update();
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
